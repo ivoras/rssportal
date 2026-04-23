@@ -419,7 +419,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .rp-compact-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 300px);
+  grid-template-columns: repeat(auto-fill, 350px);
   gap: 1rem;
   justify-content: start;
 }
@@ -430,7 +430,7 @@ h1, h2, h3, h4, h5, h6 {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 300px;
+  max-width: 350px;
   height: 100%;
   background: var(--rp-surface);
   border: 1px solid var(--rp-border);
@@ -546,6 +546,10 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .rss-star-btn--sm {
+  position: relative;
+  top: auto;
+  left: auto;
+  z-index: 2;
   flex: 0 0 auto;
   width: 1.4rem;
   height: 1.4rem;
