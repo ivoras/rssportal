@@ -1,6 +1,6 @@
 {% load reader_tags %}
 <div class="col">
-  <article class="card rss-card h-100 {% if not item.image_url %}no-image{% endif %}"
+  <article class="card rss-card h-100"
            role="article" tabindex="0"
            data-link="{{ item.link }}"
            data-item-id="{{ item.id }}"
@@ -17,16 +17,32 @@
     {% if item.image_url %}
       <div class="rss-card-image">
         <img src="{{ item.image_url }}" alt="" loading="lazy">
-        <h5 class="rss-card-title">{{ item.title|truncatechars:90 }}</h5>
+        <div class="rss-card-publication rss-card-publication--overlay">
+          {{ item.feed.title|default:item.feed.url }}
+        </div>
       </div>
     {% else %}
-      <h5 class="card-header border-0">{{ item.title|truncatechars:90 }}</h5>
+      <div class="rss-card-image rss-card-image--fallback"
+           style="background: {{ item.feed.id|feed_gradient }};">
+        {% with icon_url=item.link|site_favicon %}
+          {% if icon_url %}
+          <span class="rss-card-favicon-badge" aria-hidden="true">
+            <img src="{{ icon_url }}" alt="" loading="lazy"
+                 onerror="this.closest('.rss-card-favicon-badge').remove();">
+          </span>
+          {% endif %}
+        {% endwith %}
+        <div class="rss-card-publication rss-card-publication--overlay">
+          {{ item.feed.title|default:item.feed.url }}
+        </div>
+      </div>
     {% endif %}
     <div class="card-body">
+      <h5 class="rss-card-title">{{ item.title|truncatechars:90 }}</h5>
       {% if snippet_html %}
-        <p class="card-text small rp-snippet">{{ snippet_html|safe }}</p>
+        <p class="card-text small rp-snippet mb-0">{{ snippet_html|safe }}</p>
       {% else %}
-        <p class="card-text small">{{ item.summary_text|truncatechars:180 }}</p>
+        <p class="card-text small mb-0">{{ item.summary_text|truncatechars:180 }}</p>
       {% endif %}
     </div>
     <div class="card-footer d-flex justify-content-between align-items-center">

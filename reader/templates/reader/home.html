@@ -7,29 +7,73 @@
 
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <h1 class="h3 mb-0 fw-semibold">Your feed</h1>
-  <div class="btn-group btn-group-sm" role="group" aria-label="View mode">
-    <a href="?view=groups" class="btn btn-outline-secondary {% if view_mode == 'groups' %}active{% endif %}">By group</a>
-    <a href="?view=all" class="btn btn-outline-secondary {% if view_mode == 'all' %}active{% endif %}">All items</a>
+  <div class="d-flex flex-wrap gap-2">
+    <div class="btn-group btn-group-sm" role="group" aria-label="View mode">
+      <a href="?view=groups" class="btn btn-outline-secondary {% if view_mode == 'groups' %}active{% endif %}">By group</a>
+      <a href="?view=feeds" class="btn btn-outline-secondary {% if view_mode == 'feeds' %}active{% endif %}">By feed</a>
+      <a href="?view=all" class="btn btn-outline-secondary {% if view_mode == 'all' %}active{% endif %}">All items</a>
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Density">
+      <a href="?density=cards" class="btn btn-outline-secondary {% if density == 'cards' %}active{% endif %}">Cards</a>
+      <a href="?density=compact" class="btn btn-outline-secondary {% if density == 'compact' %}active{% endif %}">Compact</a>
+    </div>
   </div>
 </div>
 
-{% if view_mode == 'all' %}
-  {% if starred_group %}
-  <section class="feed-group mb-5">
-    <header class="feed-group-header d-flex align-items-center justify-content-between sticky-top py-2 mb-3">
-      <h2 class="h4 mb-0">
-        <a href="{% url 'reader:starred' %}" class="text-decoration-none text-reset">★ {{ starred_group.name }}</a>
-        <span class="text-muted small">· {{ starred_group.star_count }}</span>
-      </h2>
-      <span class="small text-muted">{{ starred_group.recent_items|length }} on home</span>
-    </header>
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-4">
-      {% for item in starred_group.recent_items %}
-        {% include "reader/_card.html" %}
+{% if density == 'compact' %}
+  {% if view_mode == 'groups' %}
+    {% for group in groups_enriched %}
+    <section class="feed-group mb-5" {% if group.id %}data-group-id="{{ group.id }}"{% endif %}>
+      <header class="feed-group-header d-flex align-items-center justify-content-between sticky-top py-2 mb-3">
+        <h2 class="h4 mb-0">
+          {% if group.is_virtual %}
+          <a href="{% url 'reader:starred' %}" class="text-decoration-none text-reset">★ {{ group.name }}</a>
+          <span class="text-muted small">· {{ group.star_count }}</span>
+          {% else %}
+          {{ group.name }}
+          {% endif %}
+        </h2>
+        {% if user.is_authenticated and group.id and not group.is_virtual %}
+        <button type="button" class="btn btn-sm btn-outline-secondary js-refresh-group rp-icon-btn" title="Refresh this group" data-url="{% url 'reader:refresh_group' group.id %}">↻</button>
+        {% endif %}
+      </header>
+      {% if group.feeds.all %}
+      <div class="rp-compact-grid">
+        {% for feed in group.feeds.all %}
+          {% include "reader/_feed_compact.html" %}
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">No feeds in this group yet.</p>
+      {% endif %}
+    </section>
+    {% empty %}
+    <div class="rp-empty-state text-center py-5">
+      <p class="text-muted">No groups to show.</p>
+      {% if user.is_authenticated %}
+      <a href="{% url 'reader:manage_feeds' %}" class="btn btn-primary">Manage feeds</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    {# feeds or all: flat grid of feed cards. #}
+    {% if feeds_enriched %}
+    <div class="rp-compact-grid">
+      {% for feed in feeds_enriched %}
+        {% include "reader/_feed_compact.html" %}
       {% endfor %}
     </div>
-  </section>
+    {% else %}
+    <div class="rp-empty-state text-center py-5">
+      <p class="text-muted">No feeds to show.</p>
+      {% if user.is_authenticated %}
+      <a href="{% url 'reader:manage_feeds' %}" class="btn btn-primary">Manage feeds</a>
+      {% endif %}
+    </div>
+    {% endif %}
   {% endif %}
+
+{% elif view_mode == 'all' %}
   {% for label, items in day_buckets %}
   <section class="day-bucket mb-4">
     <h3 class="day-label">{{ label }}</h3>
@@ -48,6 +92,40 @@
     {% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?view=all&page={{ page_obj.next_page_number }}">Load more</a>{% endif %}
   </nav>
   {% endif %}
+
+{% elif view_mode == 'feeds' %}
+  {% for feed in feeds_enriched %}
+  <section class="feed-group mb-5" data-feed-id="{{ feed.id }}">
+    <header class="feed-group-header d-flex align-items-center justify-content-between sticky-top py-2 mb-3">
+      <h2 class="h4 mb-0 d-flex align-items-baseline gap-2 min-w-0">
+        <span class="text-truncate">{{ feed.title|default:feed.url }}</span>
+        <span class="text-muted small text-nowrap">· {{ feed.group.name }}</span>
+      </h2>
+      <div class="d-flex align-items-center gap-2">
+        <span class="small text-muted">{{ feed.recent_items|length }} items</span>
+        {% if user.is_authenticated %}
+        <button type="button" class="btn btn-sm btn-outline-secondary js-refresh-feed rp-icon-btn" title="Refresh this feed" data-url="{% url 'reader:refresh_feed' feed.id %}">↻</button>
+        {% endif %}
+      </div>
+    </header>
+    {% if feed.recent_items %}
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-4">
+      {% for item in feed.recent_items %}
+        {% include "reader/_card.html" %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">No items yet — they'll appear after the next fetch.</p>
+    {% endif %}
+  </section>
+  {% empty %}
+  <div class="rp-empty-state text-center py-5">
+    <p class="text-muted">No feeds to show.</p>
+    {% if user.is_authenticated %}
+    <a href="{% url 'reader:manage_feeds' %}" class="btn btn-primary">Manage feeds</a>
+    {% endif %}
+  </div>
+  {% endfor %}
 
 {% else %}
   {% for group in groups_enriched %}

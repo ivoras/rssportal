@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, Max, OuterRef, Prefetch
+from django.db.models import Count, Exists, Max, OuterRef, Prefetch
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -64,10 +64,33 @@ def _persist_home_view(request, v: str):
     return resp
 
 
+def _persist_home_density(request, d: str):
+    if request.user.is_authenticated:
+        prefs = get_or_create_prefs(request.user)
+        prefs.home_density = d
+        prefs.save(update_fields=["home_density"])
+    else:
+        request.session["rp_home_density"] = d
+    resp = redirect("reader:home")
+    if not request.user.is_authenticated:
+        resp.set_cookie("rp_density", d, max_age=365 * 24 * 3600, samesite="Lax")
+    return resp
+
+
 def _current_home_view(request) -> str:
     if request.user.is_authenticated:
         return get_or_create_prefs(request.user).home_view
     return request.session.get("rp_home_view") or request.COOKIES.get("rp_view") or "groups"
+
+
+def _current_home_density(request) -> str:
+    if request.user.is_authenticated:
+        return get_or_create_prefs(request.user).home_density
+    return (
+        request.session.get("rp_home_density")
+        or request.COOKIES.get("rp_density")
+        or "cards"
+    )
 
 
 def _annotate_starred(qs, user):
@@ -110,6 +133,15 @@ def _recent_items_for_group(group, user, limit=30):
     return list(_annotate_starred(qs, user))
 
 
+def _recent_items_for_feed(feed, user, limit=30):
+    qs = (
+        Item.objects.filter(feed=feed)
+        .select_related("feed", "feed__group")
+        .order_by("-published_at")[:limit]
+    )
+    return list(_annotate_starred(qs, user))
+
+
 def _fmt_mon_day(d: date) -> str:
     return f"{d.strftime('%b')} {d.day}"
 
@@ -128,8 +160,13 @@ def day_bucket_label(d: date, today: date) -> str:
 
 def _bucket_items_all_visible(user, groups, page=1, per_page=300):
     gids = [g.id for g in groups]
+    cutoff = timezone.now() - timedelta(days=90)
     qs = (
-        Item.objects.filter(feed__group_id__in=gids)
+        Item.objects.filter(
+            feed__group_id__in=gids,
+            published_at__isnull=False,
+            published_at__gte=cutoff,
+        )
         .select_related("feed", "feed__group")
         .order_by("-published_at")
     )
@@ -160,40 +197,95 @@ def _bucket_items_all_visible(user, groups, page=1, per_page=300):
 @require_GET
 def home(request):
     v = request.GET.get("view")
-    if v in ("groups", "all"):
+    if v in ("groups", "all", "feeds"):
         return _persist_home_view(request, v)
 
+    d = request.GET.get("density")
+    if d in ("cards", "compact"):
+        return _persist_home_density(request, d)
+
     view_mode = _current_home_view(request)
+    density = _current_home_density(request)
     groups = list(
         get_visible_groups(request.user).prefetch_related(
-            Prefetch("feeds", queryset=Feed.objects.order_by("position", "id"))
+            Prefetch(
+                "feeds",
+                queryset=Feed.objects.order_by("position", "id").annotate(
+                    total_item_count=Count("items")
+                ),
+            )
         )
     )
-    starred = _starred_virtual_group(request.user)
     page = int(request.GET.get("page") or 1)
 
     context = {
         "view_mode": view_mode,
-        "starred_group": starred,
+        "density": density,
         "anonymous_banner": not request.user.is_authenticated,
+        "groups_enriched": [],
+        "feeds_enriched": [],
+        "day_buckets": [],
+        "page_obj": None,
     }
+
+    # Compact density always renders feeds-as-cards with their items listed
+    # inside. The view-mode toggle only controls how those feed cards are
+    # grouped (by group, flat, or flat in chronological recency order).
+    if density == "compact":
+        compact_limit = 15
+        if view_mode == "groups":
+            enriched = []
+            for g in groups:
+                for f in g.feeds.all():
+                    f.recent_items = _recent_items_for_feed(
+                        f, request.user, limit=compact_limit
+                    )
+                g.recent_items = []
+                enriched.append(g)
+            context["groups_enriched"] = enriched
+            return render(request, "reader/home.html", context)
+
+        feeds_enriched = []
+        for g in groups:
+            for f in g.feeds.all():
+                f.recent_items = _recent_items_for_feed(
+                    f, request.user, limit=compact_limit
+                )
+                feeds_enriched.append(f)
+        if view_mode == "all":
+            # Flat list, ordered by most-recent item across all feeds so the
+            # freshest feed cards float to the top. Feeds with no items sink.
+            def _sort_key(f):
+                pub = f.recent_items[0].published_at if f.recent_items else None
+                # (has_items_flag, timestamp_or_0). Using timestamp keeps
+                # comparison safe across tz-aware/naive datetimes.
+                ts = pub.timestamp() if pub is not None else 0
+                return (1 if f.recent_items else 0, ts)
+
+            feeds_enriched.sort(key=_sort_key, reverse=True)
+        context["feeds_enriched"] = feeds_enriched
+        return render(request, "reader/home.html", context)
 
     if view_mode == "all":
         buckets, page_obj = _bucket_items_all_visible(request.user, groups, page=page)
         context["day_buckets"] = buckets
         context["page_obj"] = page_obj
-        context["groups_enriched"] = []
+        return render(request, "reader/home.html", context)
+
+    if view_mode == "feeds":
+        feeds_enriched = []
+        for g in groups:
+            for f in g.feeds.all():
+                f.recent_items = _recent_items_for_feed(f, request.user)
+                feeds_enriched.append(f)
+        context["feeds_enriched"] = feeds_enriched
         return render(request, "reader/home.html", context)
 
     enriched = []
     for g in groups:
         g.recent_items = _recent_items_for_group(g, request.user)
         enriched.append(g)
-    if starred:
-        enriched.insert(0, starred)
     context["groups_enriched"] = enriched
-    context["day_buckets"] = []
-    context["page_obj"] = None
     return render(request, "reader/home.html", context)
 
 

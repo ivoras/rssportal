@@ -34,7 +34,12 @@
           {% endif %}
           {% if user.is_authenticated %}
           <li class="nav-item"><span class="nav-link disabled small text-muted py-lg-2">{{ user.first_name|default:user.email }}</span></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'reader:starred' %}">Starred</a></li>
+          <li class="nav-item">
+            <a class="nav-link d-inline-flex align-items-center gap-2" href="{% url 'reader:starred' %}">
+              Starred
+              <span class="badge text-bg-secondary">{{ starred_count }}</span>
+            </a>
+          </li>
           <li class="nav-item"><a class="nav-link" href="{% url 'reader:manage_feeds' %}">Manage feeds</a></li>
           <li class="nav-item">
             <form action="{% url 'reader:logout' %}" method="post" class="d-inline">

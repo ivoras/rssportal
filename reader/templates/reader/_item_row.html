@@ -1,0 +1,21 @@
+{% load reader_tags %}
+<li class="rp-item-row"
+    data-item-id="{{ item.id }}"
+    data-link="{{ item.link }}"
+    data-has-audio="{% if item.audio_url %}true{% else %}false{% endif %}"
+    role="link" tabindex="0">
+  {% if user.is_authenticated %}
+  <button class="rss-star-btn rss-star-btn--sm" type="button"
+          data-item-id="{{ item.id }}"
+          data-starred="{% if item|is_starred %}1{% else %}0{% endif %}"
+          data-url="{% url 'reader:toggle_star' item.id %}"
+          aria-label="Save for later"
+          aria-pressed="{% if item|is_starred %}true{% else %}false{% endif %}">
+    <span class="star-glyph">{% if item|is_starred %}★{% else %}☆{% endif %}</span>
+  </button>
+  {% endif %}
+  <span class="rp-item-row-title">{{ item.title|truncatechars:140 }}</span>
+  <span class="rp-item-row-date">{{ item.published_at|date:"M j"|default:"—" }}</span>
+  <button type="button" class="btn btn-sm btn-link rss-zoom-btn rp-item-row-preview"
+          aria-label="Show details">Preview</button>
+</li>

@@ -73,7 +73,7 @@
 
   document.addEventListener("click", function (ev) {
     if (ev.target.closest(".rss-star-btn")) return;
-    var card = ev.target.closest(".rss-card");
+    var card = ev.target.closest(".rss-card, .rp-item-row");
     if (!card) return;
     if (ev.target.closest(".rss-zoom-btn")) {
       ev.preventDefault();
@@ -88,6 +88,16 @@
     }
     var link = card.dataset.link;
     if (link) window.open(link, "_blank", "noopener");
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    var row = ev.target.closest && ev.target.closest(".rp-item-row");
+    if (!row) return;
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      var link = row.dataset.link;
+      if (link) window.open(link, "_blank", "noopener");
+    }
   });
 
   document.addEventListener("keydown", function (ev) {

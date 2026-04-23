@@ -84,7 +84,12 @@ class UserPreference(models.Model):
     home_view = models.CharField(
         max_length=10,
         default="groups",
-        choices=[("groups", "groups"), ("all", "all")],
+        choices=[("groups", "groups"), ("all", "all"), ("feeds", "feeds")],
+    )
+    home_density = models.CharField(
+        max_length=10,
+        default="cards",
+        choices=[("cards", "cards"), ("compact", "compact")],
     )
 
 

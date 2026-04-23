@@ -1,0 +1,37 @@
+{% load reader_tags %}
+{# Compact "feed card": header with favicon+title, then a list of recent items. #}
+<section class="rss-feed-compact" data-feed-id="{{ feed.id }}"
+         style="--feed-accent: {{ feed.id|feed_gradient }};">
+  <header class="rss-feed-compact-header">
+    <span class="rss-feed-compact-icon" aria-hidden="true">
+      {% with icon_url=feed.url|site_favicon %}
+        {% if icon_url %}
+          <img src="{{ icon_url }}" alt="" loading="lazy"
+               onerror="this.closest('.rss-feed-compact-icon').classList.add('is-empty'); this.remove();">
+        {% endif %}
+      {% endwith %}
+    </span>
+    <h5 class="rss-feed-compact-title text-truncate mb-0">
+      {{ feed.title|default:feed.url }}
+    </h5>
+    <span class="rss-feed-compact-count small text-muted"
+          title="{{ feed.recent_items|length }} shown of {{ feed.total_item_count }} total">
+      {{ feed.recent_items|length }}<span class="rss-feed-compact-count-total">/{{ feed.total_item_count }}</span>
+    </span>
+    {% if user.is_authenticated %}
+    <button type="button"
+            class="btn btn-sm btn-outline-secondary js-refresh-feed rp-icon-btn"
+            title="Refresh this feed"
+            data-url="{% url 'reader:refresh_feed' feed.id %}">↻</button>
+    {% endif %}
+  </header>
+  {% if feed.recent_items %}
+  <ul class="rss-feed-compact-list">
+    {% for item in feed.recent_items %}
+      {% include "reader/_item_row.html" %}
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="rss-feed-compact-empty small text-muted mb-0">No items yet.</p>
+  {% endif %}
+</section>
