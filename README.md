@@ -2,6 +2,8 @@
 
 Django 5.2 RSS/Atom/Podcast reader with magic-code email login, SQLite + FTS5 search, and per-user feed groups.
 
+This project is deployed at https://rssportal.ivoras.net/
+
 ## Requirements
 
 - Python **3.10.x**
@@ -31,9 +33,9 @@ Open http://127.0.0.1:8000 — anonymous users see the default **Tech News** gro
 
 Development uses the console email backend (codes print to the terminal). For production set `EMAIL_BACKEND` and SMTP-related env vars (see `rssportal/settings.py`).
 
-## Magic codes & `SECRET_KEY`
+## Magic codes
 
-Codes are **HMAC-SHA256** with `SECRET_KEY`. Rotating `SECRET_KEY` invalidates outstanding codes (they expire in 15 minutes).
+Codes are **HMAC-SHA256** with `SECRET_KEY`.
 
 ## Tests
 

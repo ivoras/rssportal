@@ -1,5 +1,7 @@
 server {
     server_name rssportal.ivoras.net;
+    listen 80;
+    listen [::]:80;
 
     access_log /var/log/nginx/rssportal-access.log;
     error_log /var/log/nginx/rssportal-error.log;
