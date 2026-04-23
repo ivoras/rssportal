@@ -1,0 +1,20 @@
+{% extends "reader/base.html" %}
+{% block title %}Search — RSS Portal{% endblock %}
+{% block content %}
+<h1 class="h3 fw-semibold mb-3">Search</h1>
+{% if not fts_available %}
+<p class="text-muted">Search is unavailable on this deployment (FTS5 not available).</p>
+{% elif not query %}
+<p class="text-muted">Enter a search term in the navbar.</p>
+{% else %}
+<p class="text-muted mb-4">{{ results|length }} result(s) for &ldquo;{{ query }}&rdquo;{% if starred_only %} (starred only){% endif %}</p>
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-4">
+  {% for item, snippet_html in results %}
+    {% include "reader/_card.html" with snippet_html=snippet_html %}
+  {% endfor %}
+</div>
+{% if not results %}
+<p class="text-muted">No matches.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

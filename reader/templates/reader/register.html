@@ -1,0 +1,24 @@
+{% extends "reader/base.html" %}
+{% block title %}Register — RSS Portal{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12" style="max-width: 420px;">
+    <div class="card shadow-sm border-0 rp-auth-card">
+      <div class="card-body p-4 p-md-5">
+        <h1 class="h4 fw-semibold mb-4">Create account</h1>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {{ form.email.errors }}
+          <label class="form-label" for="id_email">Email</label>
+          {{ form.email }}
+          {{ form.display_name.errors }}
+          <label class="form-label mt-3" for="id_display_name">Display name</label>
+          {{ form.display_name }}
+          <button type="submit" class="btn btn-primary btn-lg w-100 mt-3">Send code</button>
+        </form>
+        <p class="small text-muted mt-3 mb-0">Already have an account? <a href="{% url 'reader:login' %}">Login</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

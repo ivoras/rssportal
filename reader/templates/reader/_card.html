@@ -1,0 +1,37 @@
+{% load reader_tags %}
+<div class="col">
+  <article class="card rss-card h-100 {% if not item.image_url %}no-image{% endif %}"
+           role="article" tabindex="0"
+           data-link="{{ item.link }}"
+           data-item-id="{{ item.id }}"
+           data-has-audio="{% if item.audio_url %}true{% else %}false{% endif %}">
+    {% if user.is_authenticated %}
+    <button class="rss-star-btn" type="button"
+            data-item-id="{{ item.id }}"
+            data-starred="{% if item|is_starred %}1{% else %}0{% endif %}"
+            data-url="{% url 'reader:toggle_star' item.id %}"
+            aria-label="Save for later" aria-pressed="{% if item|is_starred %}true{% else %}false{% endif %}">
+      <span class="star-glyph">{% if item|is_starred %}★{% else %}☆{% endif %}</span>
+    </button>
+    {% endif %}
+    {% if item.image_url %}
+      <div class="rss-card-image">
+        <img src="{{ item.image_url }}" alt="" loading="lazy">
+        <h5 class="rss-card-title">{{ item.title|truncatechars:90 }}</h5>
+      </div>
+    {% else %}
+      <h5 class="card-header border-0">{{ item.title|truncatechars:90 }}</h5>
+    {% endif %}
+    <div class="card-body">
+      {% if snippet_html %}
+        <p class="card-text small rp-snippet">{{ snippet_html|safe }}</p>
+      {% else %}
+        <p class="card-text small">{{ item.summary_text|truncatechars:180 }}</p>
+      {% endif %}
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <small class="text-muted">{{ item.published_at|date:"M j, Y"|default:"—" }}</small>
+      <button class="btn btn-sm btn-outline-primary rss-zoom-btn" type="button" aria-label="Show details">Preview</button>
+    </div>
+  </article>
+</div>

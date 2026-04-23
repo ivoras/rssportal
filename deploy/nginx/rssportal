@@ -1,0 +1,34 @@
+server {
+    server_name rssportal.ivoras.net;
+
+    access_log /var/log/nginx/rssportal-access.log;
+    error_log /var/log/nginx/rssportal-error.log;
+
+    client_max_body_size 128M;
+
+    # Static files (collected by collectstatic)
+    location /static/ {
+        alias /home/ivoras/devel/rssportal/staticfiles/;
+        expires max;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Media files (optional, if you use MEDIA_ROOT)
+    location /media/ {
+        alias /home/ivoras/devel/rssportal/media/;
+        expires 30d;
+    }
+
+    # Deny access to hidden files
+    location ~ /\. {
+        return 404;
+    }
+
+    # Django application via uWSGI
+    location / {
+        include uwsgi_params;
+        uwsgi_pass unix:/run/uwsgi/rssportal.sock;
+        uwsgi_param HTTP_X_FORWARDED_HOST $host;
+        uwsgi_param HTTP_X_Forwarded_Proto http;
+    }
+}

@@ -1,0 +1,7 @@
+# Python 3.10.x — use ./.venv/bin/python
+Django>=5.2,<5.3
+feedparser>=6.0
+python-dateutil>=2.8
+beautifulsoup4>=4.12
+lxml>=5.0
+python-dotenv>=1.0

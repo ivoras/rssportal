@@ -1,0 +1,34 @@
+{% extends "reader/base.html" %}
+{% load static %}
+{% block title %}Manage feeds — RSS Portal{% endblock %}
+{% block content %}
+<h1 class="h3 fw-semibold mb-4">Manage feeds</h1>
+<div class="row g-4">
+  <div class="col-lg-3">
+    <div class="card rp-sidebar sticky-lg-top rp-group-card" style="top: 72px;">
+      <div class="card-body">
+        <h2 class="h6 fw-semibold">Add group</h2>
+        <form method="post" action="{% url 'reader:add_group' %}" class="d-flex flex-column gap-2">
+          {% csrf_token %}
+          <input type="text" name="name" class="form-control form-control-sm" placeholder="Group name" required maxlength="120">
+          <button type="submit" class="btn btn-sm btn-primary">Create</button>
+        </form>
+        <hr>
+        <a href="{% url 'reader:home' %}" class="btn btn-sm btn-outline-secondary w-100">Back to home</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-9">
+    <div id="rp-groups-root" data-reorder-groups-url="{% url 'reader:reorder_groups' %}" data-reorder-feeds-url="{% url 'reader:reorder_feeds' %}">
+      {% for group in groups %}
+        {% include "reader/_group_card.html" %}
+      {% empty %}
+      <p class="text-muted">No groups yet. Create one on the left.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'reader/js/manage.js' %}"></script>
+{% endblock %}

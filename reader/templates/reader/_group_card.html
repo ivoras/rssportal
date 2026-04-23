@@ -1,0 +1,48 @@
+<section class="card mb-4 group-card rp-group-card" data-group-id="{{ group.id }}">
+  <header class="card-header d-flex align-items-center gap-2 flex-wrap">
+    <span class="drag-handle group-handle user-select-none" title="Drag to reorder groups" role="button" tabindex="0">&#x2630;</span>
+    <h3 class="mb-0 flex-grow-1 group-name h5">{{ group.name }}</h3>
+    <button type="button" class="btn btn-sm btn-outline-secondary js-refresh-group rp-icon-btn" title="Refresh all feeds in group" data-url="{% url 'reader:refresh_group' group.id %}">↻</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary js-rename-group" data-url="{% url 'reader:rename_group' group.id %}">Rename</button>
+    <form method="post" action="{% url 'reader:delete_group' group.id %}" class="js-delete-group-form d-inline" data-name="{{ group.name }}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+    </form>
+  </header>
+  <ul class="list-group list-group-flush feed-list" data-group-id="{{ group.id }}">
+    {% for feed in group.feeds.all %}
+    <li class="list-group-item d-flex align-items-center gap-2 flex-wrap"
+        data-feed-id="{{ feed.id }}"
+        data-move-url="{% url 'reader:move_feed' feed.id %}"
+        data-delete-url="{% url 'reader:delete_feed' feed.id %}"
+        data-refresh-url="{% url 'reader:refresh_feed' feed.id %}">
+      <span class="drag-handle feed-handle user-select-none" title="Drag to reorder / move" role="button" tabindex="0">&#x2630;</span>
+      <div class="flex-grow-1" style="min-width: 120px;">
+        <div class="fw-semibold">{{ feed.title|default:feed.url }}</div>
+        <small class="text-muted text-break">{{ feed.url }}</small>
+        {% if feed.last_error %}<div class="text-danger small">{{ feed.last_error|truncatechars:120 }}</div>{% endif %}
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary js-refresh-feed rp-icon-btn" title="Refresh now" data-url="{% url 'reader:refresh_feed' feed.id %}">↻</button>
+      <select class="form-select form-select-sm js-move-feed" style="max-width: 180px;" aria-label="Move to group" data-feed-id="{{ feed.id }}">
+        {% for g in all_groups %}
+        <option value="{{ g.id }}" {% if g.id == group.id %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+      <form method="post" action="{% url 'reader:delete_feed' feed.id %}" class="js-delete-feed-form d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+      </form>
+    </li>
+    {% empty %}
+    <li class="list-group-item text-muted small">No feeds in this group yet.</li>
+    {% endfor %}
+  </ul>
+  <footer class="card-footer">
+    <form method="post" action="{% url 'reader:add_feed' %}" class="row g-2 align-items-end js-add-feed">
+      {% csrf_token %}
+      <input type="hidden" name="group_id" value="{{ group.id }}">
+      <div class="col min-w-0"><input type="url" name="url" class="form-control form-control-sm" placeholder="https://example.com/feed.xml" required></div>
+      <div class="col-auto"><button type="submit" class="btn btn-sm btn-primary">Add feed</button></div>
+    </form>
+  </footer>
+</section>
