@@ -23,7 +23,7 @@
       </div>
     {% else %}
       <div class="rss-card-image rss-card-image--fallback"
-           style="background: {{ item.feed.id|feed_gradient }};">
+           style="background: {{ item.feed.group_id|feed_gradient }};">
         {% with icon_url=item.link|site_favicon %}
           {% if icon_url %}
           <span class="rss-card-favicon-badge" aria-hidden="true">

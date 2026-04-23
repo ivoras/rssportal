@@ -49,3 +49,9 @@ Django 5.2 RSS/Atom/Podcast reader portal with magic-code auth, FTS5 search, and
 - `README.md` — setup, cron, tests.
 - `reader/tests/fixtures/README.md` — fixture sources and licensing note.
 - Product/architecture rationale: keep in your internal plan doc, not here.
+
+# Database
+
+## Conventions
+
+When creating enum-like fields, prefer making the actual database fields integers, not strings.

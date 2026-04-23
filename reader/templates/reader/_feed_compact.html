@@ -1,7 +1,7 @@
 {% load reader_tags %}
 {# Compact "feed card": header with favicon+title, then a list of recent items. #}
 <section class="rss-feed-compact" data-feed-id="{{ feed.id }}"
-         style="--feed-accent: {{ feed.id|feed_gradient }};">
+         style="--feed-accent: {{ feed.group_id|feed_gradient }};">
   <header class="rss-feed-compact-header">
     <span class="rss-feed-compact-icon" aria-hidden="true">
       {% with icon_url=feed.url|site_favicon %}
